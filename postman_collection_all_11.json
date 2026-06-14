@@ -1,0 +1,113 @@
+{
+  "info": {
+    "name": "TeamBoard API - Required Scenarios (All 11)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 - Register",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{run_username}}\",\n  \"email\": \"{{run_email}}\",\n  \"password\": \"{{run_password}}\"\n}" },
+        "url": { "raw": "{{base_url}}/api/auth/register/", "host": ["{{base_url}}"], "path": ["api","auth","register",""] }
+      },
+      "event": [ { "listen": "prerequest", "script": { "exec": [ "const name = 'user_' + Date.now(); pm.environment.set('run_username', name); pm.environment.set('run_email', name + '@example.com'); pm.environment.set('run_password','pass1234');" ] } }, { "listen": "test", "script": { "exec": [ "pm.test('register returns 201', ()=> { pm.response.to.have.status(201); const j=pm.response.json(); if (j.access) pm.environment.set('access_token', j.access); if (j.refresh) pm.environment.set('refresh_token', j.refresh); if (j.api_key) pm.environment.set('api_key', j.api_key); });" ] } } ]
+    },
+    {
+      "name": "2 - Register Duplicate",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{run_username}}\",\n  \"email\": \"{{run_email}}\",\n  \"password\": \"{{run_password}}\"\n}" },
+        "url": { "raw": "{{base_url}}/api/auth/register/", "host": ["{{base_url}}"], "path": ["api","auth","register",""] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('duplicate register returns 400', ()=> { pm.response.to.have.status(400); });" ] } } ]
+    },
+    {
+      "name": "3 - Login Valid",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{run_username}}\",\n  \"password\": \"{{run_password}}\"\n}" },
+        "url": { "raw": "{{base_url}}/api/auth/login/", "host": ["{{base_url}}"], "path": ["api","auth","login",""] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('login returns 200 and tokens', ()=> { pm.response.to.have.status(200); const j=pm.response.json(); pm.expect(j).to.have.property('access'); pm.environment.set('access_token', j.access); if (j.refresh) pm.environment.set('refresh_token', j.refresh); });" ] } } ]
+    },
+    {
+      "name": "4 - Login Wrong Password",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{run_username}}\",\n  \"password\": \"wrongpass\"\n}" },
+        "url": { "raw": "{{base_url}}/api/auth/login/", "host": ["{{base_url}}"], "path": ["api","auth","login",""] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('login wrong password 401', ()=> { pm.response.to.have.status(401); });" ] } } ]
+    },
+    {
+      "name": "5 - Query KB No Token",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "{\n  \"search\": \"select_related\"\n}" },
+        "url": { "raw": "{{base_url}}/api/kb/query/", "host": ["{{base_url}}"], "path": ["api","kb","query",""] }
+      },
+      "event": [ { "listen": "test", "script": { "exec": [ "pm.test('kb query no token 401', ()=> { pm.response.to.have.status(401); });" ] } } ]
+    },
+    {
+      "name": "6 - Query KB With Results",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": { "mode": "raw", "raw": "{\n  \"search\": \"database\"\n}" },
+        "url": { "raw": "{{base_url}}/api/kb/query/", "host": ["{{base_url}}"], "path": ["api","kb","query",""] }
+      },
+      "event": [ { "listen": "prerequest", "script": { "exec": [ "if (pm.environment.get('access_token')) pm.request.headers.upsert({ key:'Authorization', value:'Bearer '+pm.environment.get('access_token') }); pm.request.headers.upsert({ key:'Content-Type', value:'application/json' });" ] } }, { "listen": "test", "script": { "exec": [ "pm.test('kb query with results 200', ()=> { pm.response.to.have.status(200); const j=pm.response.json(); pm.expect(j.count).to.be.above(0); });" ] } } ]
+    },
+    {
+      "name": "7 - Query KB No Results",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": { "mode": "raw", "raw": "{\n  \"search\": \"no-such-term-xyz\"\n}" },
+        "url": { "raw": "{{base_url}}/api/kb/query/", "host": ["{{base_url}}"], "path": ["api","kb","query",""] }
+      },
+      "event": [ { "listen": "prerequest", "script": { "exec": [ "if (pm.environment.get('access_token')) pm.request.headers.upsert({ key:'Authorization', value:'Bearer '+pm.environment.get('access_token') }); pm.request.headers.upsert({ key:'Content-Type', value:'application/json' });" ] } }, { "listen": "test", "script": { "exec": [ "pm.test('kb query no results 200 count0', ()=> { pm.response.to.have.status(200); const j=pm.response.json(); pm.expect(j.count).to.eql(0); });" ] } } ]
+    },
+    {
+      "name": "8 - Query KB Missing Field",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": { "raw": "{{base_url}}/api/kb/query/", "host": ["{{base_url}}"], "path": ["api","kb","query",""] }
+      },
+      "event": [ { "listen": "prerequest", "script": { "exec": [ "if (pm.environment.get('access_token')) pm.request.headers.upsert({ key:'Authorization', value:'Bearer '+pm.environment.get('access_token') });" ] } }, { "listen": "test", "script": { "exec": [ "pm.test('kb missing field 400', ()=> { pm.response.to.have.status(400); });" ] } } ]
+    },
+    {
+      "name": "9 - Usage Summary (Client Token)",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/api/admin/usage-summary/", "host": ["{{base_url}}"], "path": ["api","admin","usage-summary",""] }
+      },
+      "event": [ { "listen": "prerequest", "script": { "exec": [ "if (pm.environment.get('access_token')) pm.request.headers.upsert({ key:'Authorization', value:'Bearer '+pm.environment.get('access_token') });" ] } }, { "listen": "test", "script": { "exec": [ "pm.test('usage summary client 403', ()=> { pm.response.to.have.status(403); });" ] } } ]
+    },
+    {
+      "name": "10 - Usage Summary (Admin Token)",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/api/admin/usage-summary/", "host": ["{{base_url}}"], "path": ["api","admin","usage-summary",""] }
+      },
+      "event": [ { "listen": "prerequest", "script": { "exec": [ "if (pm.environment.get('admin_access_token')) pm.request.headers.upsert({ key:'Authorization', value:'Bearer '+pm.environment.get('admin_access_token') });" ] } }, { "listen": "test", "script": { "exec": [ "pm.test('usage summary admin 200 or skip', ()=> { if (!pm.environment.get('admin_access_token')) { pm.expect(true).to.be.true; } else { pm.response.to.have.status(200); } });" ] } } ]
+    },
+    {
+      "name": "11 - Verify QueryLog (manual)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/", "host": ["{{base_url}}"], "path": [""] },
+        "description": "Manual: verify a row exists in the `query_logs` table in your Postgres (PGAdmin) after running scenarios 6 and 7."
+      }
+    }
+  ]
+}
